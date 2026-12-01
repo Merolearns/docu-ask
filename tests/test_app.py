@@ -137,6 +137,17 @@ def test_api_ask_rejects_non_object_json(client):
         assert resp.get_json() == {"error": "expected a JSON object"}
 
 
+def test_api_ask_rejects_non_string_question(client):
+    # str() coercion turned null into the query "None", 42 into "42"
+    # and a list into its repr - all returned 200 and ran retrieval
+    # on garbage instead of the 400 a blank question already gets
+    for body in ({"question": None}, {"question": ["widget"]},
+                 {"question": 42}, {"question": {"a": 1}}):
+        resp = client.post("/api/ask", json=body)
+        assert resp.status_code == 400
+        assert resp.get_json() == {"error": "question must be a string"}
+
+
 def test_api_ask_answers_valid_question(client):
     resp = client.post("/api/ask", json={"question": "hello", "k": 1})
     assert resp.status_code == 200

@@ -147,7 +147,13 @@ def api_ask():
         # a valid JSON body that isn't an object ("[1, 2]", '"hi"', "42")
         # has no .get - say so plainly instead of 500ing
         return jsonify({"error": "expected a JSON object"}), 400
-    question = str(data.get("question", "")).strip()
+    raw_question = data.get("question", "")
+    if not isinstance(raw_question, str):
+        # str() used to coerce null -> "None", 42 -> "42" and a list ->
+        # "['widget', ...]", so garbage JSON types searched as queries
+        # and returned 200 instead of a plain 400
+        return jsonify({"error": "question must be a string"}), 400
+    question = raw_question.strip()
     if not question:
         return jsonify({"error": "question is required"}), 400
     try:
