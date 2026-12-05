@@ -104,8 +104,14 @@ class RAGIndex:
         if not chunks:
             self._state = ([], None, None)
             return
-        # max_features keeps the matrix small on bigger doc sets
-        vectorizer = TfidfVectorizer(stop_words="english", max_features=20000)
+        # max_features keeps the matrix small on bigger doc sets.
+        # token_pattern keeps single-character tokens: sklearn's
+        # default needs 2+ characters, so "5" and "6" never enter the
+        # vocabulary and "section 5" ranks the section 6 doc first
+        vectorizer = TfidfVectorizer(
+            stop_words="english", max_features=20000,
+            token_pattern=r"(?u)\b\w+\b",
+        )
         try:
             matrix = vectorizer.fit_transform(c["text"] for c in chunks)
         except ValueError:

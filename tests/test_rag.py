@@ -202,3 +202,16 @@ def test_concurrent_rebuild_and_retrieve_never_raises():
         stop.set()
         t.join()
     assert not errors, errors[:3]
+
+
+def test_single_character_tokens_affect_ranking():
+    # sklearn's default token_pattern needs 2+ characters, so "5" and
+    # "6" were dropped from the vocabulary and both docs tied --
+    # "section 5" returned the section 6 doc first
+    idx = RAGIndex()
+    idx.build([
+        ("section5.md", "section 5 alpha bravo charlie delta echo foxtrot"),
+        ("section6.md", "section 6 alpha bravo charlie delta echo foxtrot"),
+    ])
+    assert idx.retrieve("section 5", k=2)[0]["doc_name"] == "section5.md"
+    assert idx.retrieve("section 6", k=2)[0]["doc_name"] == "section6.md"
