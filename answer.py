@@ -52,6 +52,11 @@ def answer_question(question, chunks, allow_llm=True):
     Falls back to extractive passages whenever the LLM isn't configured
     or errors out — an answer is always returned.
     """
+    if not chunks:
+        # nothing retrieved, so an LLM call would have no context to
+        # ground on - it could only answer from its own knowledge and
+        # pass that off as document-based. Say so plainly instead.
+        return extractive_answer(question, chunks), False
     if allow_llm and _gemini_configured():
         try:
             return gemini_answer(question, chunks), True

@@ -129,6 +129,21 @@ def test_answer_falls_back_without_key(index, monkeypatch):
     assert "acme-widget-manual.md" in text
 
 
+def test_answer_no_hits_never_calls_llm(monkeypatch):
+    # key configured but zero retrieved chunks: the LLM would get an
+    # empty context and could answer from its own knowledge, returned
+    # as if document-grounded. It must not be called at all.
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    def boom(question, chunks, max_chunks=4):
+        raise AssertionError("gemini_answer called with no context")
+
+    monkeypatch.setattr("answer.gemini_answer", boom)
+    text, used_llm = answer_question("what is the capital of France?", [])
+    assert used_llm is False
+    assert "couldn't find" in text
+
+
 def test_answer_no_llm_flag(index):
     hits = index.retrieve("factory reset", k=2)
     text, used_llm = answer_question("how do I reset?", hits, allow_llm=False)
