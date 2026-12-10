@@ -125,13 +125,18 @@ def documents():
 
 @app.route("/documents/<name>/delete", methods=["POST"])
 def delete_document(name):
-    # only a real indexed doc can be deleted - the name must survive
-    # secure_filename unchanged and keep a .txt/.md extension, so a
-    # crafted name can never reach anything outside docs/
-    safe = secure_filename(name)
-    if safe != name or os.path.splitext(safe)[1].lower() not in ALLOWED_EXTS:
+    # only a real indexed doc can be deleted - the name must be a
+    # bare filename with a .txt/.md extension, so a crafted name can
+    # never reach anything outside docs/. Uploads are renamed by
+    # secure_filename on the way in, but a file dropped into docs/
+    # by hand keeps its real name ("my notes.md") and must still be
+    # deletable from the page that lists it
+    if name != os.path.basename(name) or \
+            os.path.splitext(name)[1].lower() not in ALLOWED_EXTS:
         return "No such document.", 404
-    path = os.path.join(DOCS_DIR, safe)
+    path = os.path.join(DOCS_DIR, name)
+    if os.path.dirname(os.path.abspath(path)) != os.path.abspath(DOCS_DIR):
+        return "No such document.", 404
     if not os.path.isfile(path):
         return "No such document.", 404
     os.remove(path)

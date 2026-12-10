@@ -106,6 +106,15 @@ def test_delete_removes_document(client, tmp_path):
     assert b"notes.md" not in client.get("/documents").data
 
 
+def test_delete_document_with_spaces_in_name(client, tmp_path):
+    # a file dropped into docs/ by hand keeps its real name - it is
+    # listed and indexed, so its Delete button must work too
+    (tmp_path / "my notes.md").write_text("some doc text")
+    resp = client.post("/documents/my%20notes.md/delete")
+    assert resp.status_code == 302
+    assert not os.path.exists(os.path.join(str(tmp_path), "my notes.md"))
+
+
 def test_delete_missing_document_returns_404(client, tmp_path):
     resp = client.post("/documents/nope.md/delete")
     assert resp.status_code == 404
