@@ -230,3 +230,18 @@ def test_single_character_tokens_affect_ranking():
     ])
     assert idx.retrieve("section 5", k=2)[0]["doc_name"] == "section5.md"
     assert idx.retrieve("section 6", k=2)[0]["doc_name"] == "section6.md"
+
+
+def test_unaccented_query_matches_accented_doc():
+    # "cafe" scored zero against a doc that only says "café" (and
+    # "resume" against "résumé") - accents are folded on both sides now
+    idx = RAGIndex()
+    idx.build([
+        ("cafe.md", "The café on the corner serves croissants and espresso."),
+        ("jobs.md", "Please send your résumé to the hiring manager."),
+        ("sales.md", "Quarterly revenue report for the sales team."),
+    ])
+    assert idx.retrieve("cafe", k=1)[0]["doc_name"] == "cafe.md"
+    assert idx.retrieve("resume", k=1)[0]["doc_name"] == "jobs.md"
+    # accented queries still work too
+    assert idx.retrieve("café", k=1)[0]["doc_name"] == "cafe.md"

@@ -108,9 +108,12 @@ class RAGIndex:
         # token_pattern keeps single-character tokens: sklearn's
         # default needs 2+ characters, so "5" and "6" never enter the
         # vocabulary and "section 5" ranks the section 6 doc first
+        # strip_accents folds café/résumé to cafe/resume on both sides,
+        # so an unaccented query still finds accented documents (and
+        # the other way around) instead of scoring zero
         vectorizer = TfidfVectorizer(
             stop_words="english", max_features=20000,
-            token_pattern=r"(?u)\b\w+\b",
+            token_pattern=r"(?u)\b\w+\b", strip_accents="unicode",
         )
         try:
             matrix = vectorizer.fit_transform(c["text"] for c in chunks)
