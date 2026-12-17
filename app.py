@@ -161,10 +161,12 @@ def api_ask():
     question = raw_question.strip()
     if not question:
         return jsonify({"error": "question is required"}), 400
-    try:
-        k = int(data.get("k", 5))
-    except (TypeError, ValueError):
+    raw_k = data.get("k", 5)
+    if isinstance(raw_k, bool) or not isinstance(raw_k, int):
+        # int() used to coerce true -> 1 and 2.7 -> 2, and int(inf)
+        # (JSON 1e400) raised OverflowError past the except clause -> 500
         return jsonify({"error": "k must be an integer"}), 400
+    k = raw_k
     if k < 1:
         return jsonify({"error": "k must be at least 1"}), 400
     hits = index.retrieve(question, k=k)

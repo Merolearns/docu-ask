@@ -173,3 +173,16 @@ def test_upload_stop_words_only_file_does_not_500(client, tmp_path):
     assert resp.status_code == 302
     assert os.path.isfile(os.path.join(str(tmp_path), "stop.txt"))
     assert client.post("/", data={"question": "the"}).status_code == 200
+
+
+def test_api_ask_rejects_non_integer_k(client):
+    # int() coerced true -> 1 and 2.7 -> 2, and int(inf) from a JSON
+    # 1e400 raised OverflowError past the except clause and 500ed
+    for body in (b'{"question": "widget", "k": true}',
+                 b'{"question": "widget", "k": 2.7}',
+                 b'{"question": "widget", "k": 1e400}',
+                 b'{"question": "widget", "k": "3"}'):
+        resp = client.post("/api/ask", data=body,
+                           content_type="application/json")
+        assert resp.status_code == 400
+        assert resp.get_json() == {"error": "k must be an integer"}
