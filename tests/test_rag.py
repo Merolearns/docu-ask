@@ -34,6 +34,22 @@ def test_chunking_empty_text():
     assert chunk_text("   ", "a.md") == []
 
 
+def test_chunking_rejects_invalid_window_params():
+    # chunk_words=0 returned [] (the doc silently vanished from the
+    # index), a negative overlap skipped words between chunks, and
+    # overlap >= chunk_words pinned the step at 1 word
+    text = " ".join(f"word{i}" for i in range(50))
+    for kwargs in ({"chunk_words": 0}, {"chunk_words": -5},
+                   {"overlap": -1}, {"chunk_words": 30, "overlap": 30},
+                   {"chunk_words": 30, "overlap": 45}):
+        with pytest.raises(ValueError):
+            chunk_text(text, "a.md", **kwargs)
+    with pytest.raises(ValueError):
+        RAGIndex(chunk_words=0)
+    with pytest.raises(ValueError):
+        RAGIndex(overlap=-1)
+
+
 def test_load_documents_reads_md_and_txt(tmp_path):
     (tmp_path / "a.md").write_text("hello")
     (tmp_path / "b.txt").write_text("world")

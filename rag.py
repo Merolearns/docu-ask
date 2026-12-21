@@ -30,11 +30,25 @@ def load_documents(docs_dir):
     return docs
 
 
+def _check_window(chunk_words, overlap):
+    # a non-positive window made chunk_text return [] (the document
+    # silently vanished from the index), a negative overlap skipped
+    # words between chunks, and overlap >= chunk_words pinned the
+    # step at 1 - fail loudly instead of indexing garbage
+    if chunk_words <= 0:
+        raise ValueError("chunk_words must be positive")
+    if overlap < 0:
+        raise ValueError("overlap must not be negative")
+    if overlap >= chunk_words:
+        raise ValueError("overlap must be smaller than chunk_words")
+
+
 def chunk_text(text, doc_name, chunk_words=150, overlap=30):
     """Split text into overlapping word-window chunks.
 
     Returns a list of dicts: {doc_name, chunk_id, text}.
     """
+    _check_window(chunk_words, overlap)
     words = text.split()
     chunks = []
     if not words:
@@ -60,6 +74,7 @@ class RAGIndex:
     """TF-IDF index over document chunks with cosine-similarity retrieval."""
 
     def __init__(self, chunk_words=150, overlap=30):
+        _check_window(chunk_words, overlap)
         self.chunk_words = chunk_words
         self.overlap = overlap
         # one tuple, swapped in a single assignment: a retrieve() that
