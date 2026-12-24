@@ -20,6 +20,11 @@ def main():
     p.add_argument("--no-llm", action="store_true",
                    help="skip Gemini even if it's configured")
     args = p.parse_args()
+    if args.k < 1:
+        # retrieve() guards k <= 0 by returning nothing, so without
+        # this the CLI reported "couldn't find anything" for a
+        # question the docs do answer - a usage error, not a miss
+        p.error("--k must be at least 1")
 
     docs = load_documents(args.docs)
     if not docs:
