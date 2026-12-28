@@ -35,6 +35,12 @@ def _check_window(chunk_words, overlap):
     # silently vanished from the index), a negative overlap skipped
     # words between chunks, and overlap >= chunk_words pinned the
     # step at 1 - fail loudly instead of indexing garbage
+    # a float/nan window passed these comparisons then crashed inside
+    # range() with a TypeError, and True silently meant a 1-word window
+    if isinstance(chunk_words, bool) or isinstance(overlap, bool) \
+            or not isinstance(chunk_words, int) \
+            or not isinstance(overlap, int):
+        raise ValueError("chunk_words and overlap must be integers")
     if chunk_words <= 0:
         raise ValueError("chunk_words must be positive")
     if overlap < 0:

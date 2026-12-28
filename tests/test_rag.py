@@ -41,7 +41,10 @@ def test_chunking_rejects_invalid_window_params():
     text = " ".join(f"word{i}" for i in range(50))
     for kwargs in ({"chunk_words": 0}, {"chunk_words": -5},
                    {"overlap": -1}, {"chunk_words": 30, "overlap": 30},
-                   {"chunk_words": 30, "overlap": 45}):
+                   {"chunk_words": 30, "overlap": 45},
+                   {"chunk_words": 150.5}, {"chunk_words": float("nan")},
+                   {"chunk_words": True, "overlap": 0},
+                   {"overlap": 1.5}, {"overlap": False}):
         with pytest.raises(ValueError):
             chunk_text(text, "a.md", **kwargs)
     with pytest.raises(ValueError):
